@@ -46,8 +46,13 @@ export interface PluginConfig {
 }
 
 export const DEFAULT_CONFIG: PluginConfig = {
-  apiUrl: process.env.MODEL_STATUS_API_URL || "http://localhost:8080/api/model/status",
+  apiUrl: "http://localhost:8080/api/model/status",
   pollIntervalMs: 30000,
   slotOrder: 20,
   defaultCollapsed: false,
 };
+
+/** Config file paths to search (first found wins) */
+export const CONFIG_PATHS = [
+  `${process.env.HOME}/.config/opencode/model-sidebar.json`,
+];

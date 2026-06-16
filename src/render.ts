@@ -3,8 +3,42 @@ import type { JSX } from "@opentui/solid";
 import { createSignal } from "solid-js";
 import type { TuiPluginModule } from "@opencode-ai/plugin/tui";
 import type { PluginState, PluginConfig } from "./types";
-import { DEFAULT_CONFIG } from "./types";
+import { DEFAULT_CONFIG, CONFIG_PATHS } from "./types";
 import { fetchModelStatus, formatTokens, usageColor, usageBar, fingerprint } from "./api";
+
+// ─── Config Loading ───────────────────────────────────────────────────────
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function mergeConfig(fileConfig: Record<string, unknown>): PluginConfig {
+  return {
+    apiUrl: typeof fileConfig.apiUrl === "string" ? fileConfig.apiUrl : DEFAULT_CONFIG.apiUrl,
+    pollIntervalMs: typeof fileConfig.pollIntervalMs === "number" ? fileConfig.pollIntervalMs : DEFAULT_CONFIG.pollIntervalMs,
+    slotOrder: typeof fileConfig.slotOrder === "number" ? fileConfig.slotOrder : DEFAULT_CONFIG.slotOrder,
+    defaultCollapsed: typeof fileConfig.defaultCollapsed === "boolean" ? fileConfig.defaultCollapsed : DEFAULT_CONFIG.defaultCollapsed,
+  };
+}
+
+async function loadConfigFile(): Promise<PluginConfig> {
+  try {
+    for (const p of CONFIG_PATHS) {
+      const file = Bun.file(p);
+      if (await file.exists()) {
+        const text = await file.text();
+        const json = JSON.parse(text);
+        if (isRecord(json)) {
+          console.log(`[model-sidebar] Loaded config from ${p}`);
+          return mergeConfig(json);
+        }
+      }
+    }
+  } catch (_) {
+    // ignore — use defaults
+  }
+  return DEFAULT_CONFIG;
+}
 
 // ─── TUI Primitive Helpers ────────────────────────────────────────────────
 
@@ -163,13 +197,8 @@ function renderSidebar(
 const plugin: TuiPluginModule & { id: string } = {
   id: "model-sidebar:tui",
   tui: async (api, _options, _meta) => {
-    // Merge config: meta.config > env > defaults
-    const userConfig = (_meta?.config as Partial<PluginConfig>) || {};
-    const config: PluginConfig = {
-      ...DEFAULT_CONFIG,
-      ...userConfig,
-      apiUrl: userConfig.apiUrl || process.env.MODEL_STATUS_API_URL || DEFAULT_CONFIG.apiUrl,
-    };
+    // Load config from file, fallback to defaults
+    const config = await loadConfigFile();
 
     // Reactive state
     const [getState, setState] = createSignal<PluginState>({ kind: "loading" });
