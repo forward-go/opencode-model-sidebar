@@ -53,13 +53,16 @@ The plugin will load automatically and display model status in the TUI sidebar.
 
 ## Configuration
 
-### Via Environment Variable
+Create `~/.config/opencode/model-sidebar.json`:
 
-```bash
-export MODEL_STATUS_API_URL="http://your-api-host/api/model/status"
+```json
+{
+  "apiUrl": "http://your-api-host/api/model/status",
+  "pollIntervalMs": 10000,
+  "slotOrder": 20,
+  "defaultCollapsed": false
+}
 ```
-
-Add to `~/.bashrc` to persist across sessions.
 
 ### Configuration Options
 
